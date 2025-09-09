@@ -1,0 +1,272 @@
+@custom-variant dark (&:is(.dark *));
+
+:root {
+  --font-size: 16px;
+  /* Campus App Design Tokens - Light Mode */
+  --bg: #F7F8FA;
+  --card: rgba(255, 255, 255, 0.85);
+  --text: #0A0A0A;
+  --accent: #5B8CFF;
+  --accent-end: #7CF2C8;
+  --glass-bg: rgba(255, 255, 255, 0.7);
+  --glass-border: rgba(255, 255, 255, 0.2);
+  
+  /* Legacy tokens for compatibility */
+  --background: var(--bg);
+  --foreground: var(--text);
+  --card-foreground: var(--text);
+  --popover: var(--glass-bg);
+  --popover-foreground: var(--text);
+  --primary: var(--accent);
+  --primary-foreground: #ffffff;
+  --secondary: rgba(91, 140, 255, 0.1);
+  --secondary-foreground: var(--accent);
+  --muted: rgba(10, 10, 10, 0.05);
+  --muted-foreground: rgba(10, 10, 10, 0.6);
+  --accent-foreground: #ffffff;
+  --destructive: #FF6B6B;
+  --destructive-foreground: #ffffff;
+  --border: rgba(10, 10, 10, 0.08);
+  --input: rgba(10, 10, 10, 0.03);
+  --input-background: rgba(10, 10, 10, 0.03);
+  --switch-background: rgba(10, 10, 10, 0.1);
+  --font-weight-medium: 500;
+  --font-weight-normal: 400;
+  --ring: var(--accent);
+  --chart-1: var(--accent);
+  --chart-2: var(--accent-end);
+  --chart-3: #FF7E8C;
+  --chart-4: #FFD66B;
+  --chart-5: #7CF2C8;
+  --radius: 1.5rem;
+  --radius-card: 1.25rem;
+  --radius-squircle: 1.5rem;
+  --sidebar: var(--glass-bg);
+  --sidebar-foreground: var(--text);
+  --sidebar-primary: var(--accent);
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: rgba(91, 140, 255, 0.1);
+  --sidebar-accent-foreground: var(--accent);
+  --sidebar-border: var(--border);
+  --sidebar-ring: var(--accent);
+}
+
+.dark {
+  /* Campus App Design Tokens - Dark Mode */
+  --bg: #0F1629;
+  --card: rgba(20, 30, 55, 0.85);
+  --text: #F5F7FF;
+  --accent: #5B8CFF;
+  --accent-end: #7CF2C8;
+  --glass-bg: rgba(20, 30, 55, 0.7);
+  --glass-border: rgba(255, 255, 255, 0.1);
+  
+  /* Legacy tokens for compatibility */
+  --background: var(--bg);
+  --foreground: var(--text);
+  --card-foreground: var(--text);
+  --popover: var(--glass-bg);
+  --popover-foreground: var(--text);
+  --primary: var(--accent);
+  --primary-foreground: #0B0D12;
+  --secondary: rgba(91, 140, 255, 0.15);
+  --secondary-foreground: var(--accent);
+  --muted: rgba(245, 247, 255, 0.05);
+  --muted-foreground: rgba(245, 247, 255, 0.6);
+  --accent-foreground: #0B0D12;
+  --destructive: #FF6B6B;
+  --destructive-foreground: #0B0D12;
+  --border: rgba(245, 247, 255, 0.08);
+  --input: rgba(245, 247, 255, 0.03);
+  --input-background: rgba(245, 247, 255, 0.03);
+  --switch-background: rgba(245, 247, 255, 0.1);
+  --ring: var(--accent);
+  --chart-1: var(--accent);
+  --chart-2: var(--accent-end);
+  --chart-3: #FF7E8C;
+  --chart-4: #FFD66B;
+  --chart-5: #7CF2C8;
+  --sidebar: var(--glass-bg);
+  --sidebar-foreground: var(--text);
+  --sidebar-primary: var(--accent);
+  --sidebar-primary-foreground: #0B0D12;
+  --sidebar-accent: rgba(91, 140, 255, 0.15);
+  --sidebar-accent-foreground: var(--accent);
+  --sidebar-border: var(--border);
+  --sidebar-ring: var(--accent);
+}
+
+@theme inline {
+  /* Campus App Color Tokens */
+  --color-bg: var(--bg);
+  --color-text: var(--text);
+  --color-accent: var(--accent);
+  --color-accent-end: var(--accent-end);
+  --color-glass-bg: var(--glass-bg);
+  --color-glass-border: var(--glass-border);
+  
+  /* Legacy compatibility */
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-input-background: var(--input-background);
+  --color-switch-background: var(--switch-background);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  
+  /* Modern Radius System */
+  --radius-sm: 0.75rem;
+  --radius-md: 1rem;
+  --radius-lg: var(--radius-card);
+  --radius-xl: var(--radius-squircle);
+  
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  body {
+    @apply bg-bg text-text font-normal;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    overflow-x: hidden;
+  }
+
+  /* Glass Morphism Utilities */
+  .glass {
+    background: var(--glass-bg);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid var(--glass-border);
+  }
+
+  .glass-light {
+    background: var(--glass-bg);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid var(--glass-border);
+  }
+
+  /* Gradient Mesh */
+  .gradient-mesh {
+    background: linear-gradient(135deg, var(--accent) 0%, var(--accent-end) 100%);
+  }
+
+  .gradient-mesh-subtle {
+    background: linear-gradient(135deg, var(--accent) 0%, var(--accent-end) 70%, transparent 100%);
+  }
+
+  /* Squircle Shapes */
+  .squircle {
+    border-radius: var(--radius-squircle);
+  }
+
+  /* Bento Card Shadows */
+  .bento-shadow {
+    box-shadow: 
+      0 1px 3px rgba(0, 0, 0, 0.05),
+      0 8px 32px rgba(0, 0, 0, 0.04),
+      inset 0 1px 0 rgba(255, 255, 255, 0.15);
+  }
+
+  .dark .bento-shadow {
+    box-shadow: 
+      0 1px 3px rgba(0, 0, 0, 0.3),
+      0 8px 32px rgba(0, 0, 0, 0.2),
+      inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  }
+
+  /* Mobile-first responsive container */
+  .mobile-container {
+    max-width: 390px;
+    margin: 0 auto;
+    min-height: 100vh;
+    position: relative;
+  }
+}
+
+/**
+ * Base typography. This is not applied to elements which have an ancestor with a Tailwind text class.
+ */
+@layer base {
+  :where(:not(:has([class*=" text-"]), :not(:has([class^="text-"])))) {
+    h1 {
+      font-size: var(--text-2xl);
+      font-weight: var(--font-weight-medium);
+      line-height: 1.5;
+    }
+
+    h2 {
+      font-size: var(--text-xl);
+      font-weight: var(--font-weight-medium);
+      line-height: 1.5;
+    }
+
+    h3 {
+      font-size: var(--text-lg);
+      font-weight: var(--font-weight-medium);
+      line-height: 1.5;
+    }
+
+    h4 {
+      font-size: var(--text-base);
+      font-weight: var(--font-weight-medium);
+      line-height: 1.5;
+    }
+
+    p {
+      font-size: var(--text-base);
+      font-weight: var(--font-weight-normal);
+      line-height: 1.5;
+    }
+
+    label {
+      font-size: var(--text-base);
+      font-weight: var(--font-weight-medium);
+      line-height: 1.5;
+    }
+
+    button {
+      font-size: var(--text-base);
+      font-weight: var(--font-weight-medium);
+      line-height: 1.5;
+    }
+
+    input {
+      font-size: var(--text-base);
+      font-weight: var(--font-weight-normal);
+      line-height: 1.5;
+    }
+  }
+}
+
+html {
+  font-size: var(--font-size);
+}
