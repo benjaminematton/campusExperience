@@ -5,6 +5,8 @@ import { Input } from './ui/input';
 import { Badge } from './ui/badge';
 import { motion } from 'motion/react';
 import { ImageWithFallback } from './figma/ImageWithFallback';
+import { useInstitutions } from '../hooks/useInstitutions';
+import { useAuth } from '../contexts/AuthContext';
 
 interface OnboardingProps {
   onComplete: (campus: string) => void;
@@ -39,10 +41,15 @@ const popularCampuses = [
 ];
 
 export function Onboarding({ onComplete }: OnboardingProps) {
+  const { login } = useAuth();
   const [currentSlide, setCurrentSlide] = useState(0);
   const [showCampusSelection, setShowCampusSelection] = useState(false);
   const [selectedCampus, setSelectedCampus] = useState('');
   const [customCampus, setCustomCampus] = useState('');
+  const [isLoggingIn, setIsLoggingIn] = useState(false);
+
+  // Fetch institutions for campus selection
+  const { data: institutionsResponse, loading: institutionsLoading } = useInstitutions();
 
   const nextSlide = () => {
     if (currentSlide < onboardingSlides.length - 1) {
@@ -56,10 +63,24 @@ export function Onboarding({ onComplete }: OnboardingProps) {
     setSelectedCampus(campus);
   };
 
-  const handleContinue = () => {
+  const handleContinue = async () => {
     const campus = selectedCampus || customCampus;
     if (campus) {
-      onComplete(campus);
+      try {
+        setIsLoggingIn(true);
+        // For development, auto-login with mock credentials
+        await login({
+          email: 'student@example.com',
+          password: 'password123',
+        });
+        onComplete(campus);
+      } catch (error) {
+        console.error('Login failed:', error);
+        // For development, continue anyway
+        onComplete(campus);
+      } finally {
+        setIsLoggingIn(false);
+      }
     }
   };
 
@@ -166,11 +187,20 @@ export function Onboarding({ onComplete }: OnboardingProps) {
           >
             <Button
               onClick={handleContinue}
-              disabled={!selectedCampus && !customCampus}
+              disabled={(!selectedCampus && !customCampus) || isLoggingIn}
               className="w-full gradient-mesh text-white squircle py-4"
             >
-              Continue with {selectedCampus ? 'selected campus' : 'custom campus'}
-              <ChevronRight size={20} className="ml-2" />
+              {isLoggingIn ? (
+                <div className="flex items-center gap-2">
+                  <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                  Setting up your account...
+                </div>
+              ) : (
+                <>
+                  Continue with {selectedCampus ? 'selected campus' : 'custom campus'}
+                  <ChevronRight size={20} className="ml-2" />
+                </>
+              )}
             </Button>
             <p className="text-center text-xs text-muted-foreground mt-3">
               You can change this later in your profile settings

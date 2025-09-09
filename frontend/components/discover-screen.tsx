@@ -3,7 +3,11 @@ import { Input } from './ui/input';
 import { Badge } from './ui/badge';
 import { Button } from './ui/button';
 import { ExperienceCard } from './experience-card';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { useExperiences } from '../hooks/useExperiences';
+import { useAuth } from '../contexts/AuthContext';
+import { Experience } from '../types/api';
+import { formatExperience } from '../lib/formatters';
 
 const mockExperiences = [
   {
@@ -76,10 +80,19 @@ interface DiscoverScreenProps {
 }
 
 export function DiscoverScreen({ onExperienceClick }: DiscoverScreenProps) {
+  const { user } = useAuth();
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedTime, setSelectedTime] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('');
   const [favorites, setFavorites] = useState<string[]>([]);
+
+  // Fetch experiences from API
+  const { data: experiencesResponse, loading, error, refetch } = useExperiences({
+    institutionId: user?.institutionId,
+    q: searchQuery || undefined,
+    category: selectedCategory || undefined,
+    take: 50,
+  });
 
   const handleFavorite = (id: string) => {
     setFavorites(prev => 
@@ -89,12 +102,25 @@ export function DiscoverScreen({ onExperienceClick }: DiscoverScreenProps) {
     );
   };
 
-  const filteredExperiences = mockExperiences.filter(exp => {
+  // Convert API experiences to component format
+  const experiences = experiencesResponse?.data?.map(formatExperience) || [];
+
+  // Fallback to mock data if no API data or error
+  const displayExperiences = experiences.length > 0 ? experiences : mockExperiences;
+
+  const filteredExperiences = displayExperiences.filter(exp => {
     const matchesSearch = exp.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
                          exp.business.toLowerCase().includes(searchQuery.toLowerCase());
     const matchesCategory = !selectedCategory || exp.category === selectedCategory;
     return matchesSearch && matchesCategory;
   });
+
+  // Refetch when search params change
+  useEffect(() => {
+    if (user?.institutionId) {
+      refetch();
+    }
+  }, [searchQuery, selectedCategory, user?.institutionId]);
 
   return (
     <div className="pb-24 pt-6">
@@ -227,21 +253,36 @@ export function DiscoverScreen({ onExperienceClick }: DiscoverScreenProps) {
       <div>
         <div className="px-6 mb-4">
           <h2 className="text-lg font-semibold">All Experiences</h2>
-          <p className="text-sm text-muted-foreground">{filteredExperiences.length} experiences available</p>
+          <p className="text-sm text-muted-foreground">
+            {loading ? 'Loading...' : `${filteredExperiences.length} experiences available`}
+          </p>
+          {error && (
+            <p className="text-sm text-destructive mt-1">
+              Failed to load experiences. Using cached data.
+            </p>
+          )}
         </div>
         <div className="px-6">
-          <div className="grid grid-cols-1 gap-4">
-            {filteredExperiences.map((experience) => (
-              <ExperienceCard
-                key={experience.id}
-                {...experience}
-                isFavorited={favorites.includes(experience.id)}
-                onFavorite={handleFavorite}
-                onClick={onExperienceClick}
-                size="medium"
-              />
-            ))}
-          </div>
+          {loading ? (
+            <div className="grid grid-cols-1 gap-4">
+              {Array.from({ length: 3 }).map((_, i) => (
+                <div key={i} className="bg-card squircle h-56 animate-pulse" />
+              ))}
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 gap-4">
+              {filteredExperiences.map((experience) => (
+                <ExperienceCard
+                  key={experience.id}
+                  {...experience}
+                  isFavorited={favorites.includes(experience.id)}
+                  onFavorite={handleFavorite}
+                  onClick={onExperienceClick}
+                  size="medium"
+                />
+              ))}
+            </div>
+          )}
         </div>
       </div>
     </div>

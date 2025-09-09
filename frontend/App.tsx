@@ -9,6 +9,9 @@ import { Sun, Moon, Calendar, Heart, User, Settings, CreditCard, QrCode } from '
 import { Badge } from './components/ui/badge';
 import { ImageWithFallback } from './components/figma/ImageWithFallback';
 import { Avatar } from './components/ui/avatar';
+import { AuthProvider, useAuth } from './contexts/AuthContext';
+import { useMyBookings } from './hooks/useBookings';
+import { Booking as ApiBooking } from './types/api';
 
 type Screen = 'onboarding' | 'home' | 'bookings' | 'favorites' | 'profile' | 'experience-details';
 
@@ -22,7 +25,8 @@ interface Booking {
   qrCode?: string;
 }
 
-export default function App() {
+function AppContent() {
+  const { user, isAuthenticated, loading: authLoading } = useAuth();
   const [currentScreen, setCurrentScreen] = useState<Screen>('onboarding');
   const [activeTab, setActiveTab] = useState('home');
   const [selectedExperience, setSelectedExperience] = useState<string | null>(null);
@@ -30,17 +34,27 @@ export default function App() {
   const [selectedTime, setSelectedTime] = useState('');
   const [campus, setCampus] = useState('');
   const [isDarkMode, setIsDarkMode] = useState(false);
-  const [bookings, setBookings] = useState<Booking[]>([
-    {
-      id: '1',
-      title: 'Latte Art Workshop',
-      business: 'Campus Café',
-      date: 'Today, Sept 9',
-      time: '2:00 PM',
-      status: 'upcoming',
-      qrCode: 'booking-123',
-    },
-  ]);
+  
+  // Fetch real bookings data
+  const { data: bookingsResponse, loading: bookingsLoading, refetch: refetchBookings } = useMyBookings();
+
+  // Convert API bookings to local format
+  const bookings: Booking[] = bookingsResponse?.data?.map((apiBooking: ApiBooking) => ({
+    id: apiBooking.id,
+    title: apiBooking.experienceTitle,
+    business: 'Experience Host', // We'd need to include business name in the API response
+    date: new Date(apiBooking.experienceStartAt).toLocaleDateString('en-US', {
+      weekday: 'long',
+      month: 'short',
+      day: 'numeric'
+    }),
+    time: new Date(apiBooking.experienceStartAt).toLocaleTimeString('en-US', {
+      hour: 'numeric',
+      minute: '2-digit'
+    }),
+    status: apiBooking.status === 'Confirmed' ? 'upcoming' : 'completed',
+    qrCode: apiBooking.qrCodeUrl,
+  })) || [];
 
   // Initialize dark mode based on system preference
   useEffect(() => {
@@ -50,6 +64,15 @@ export default function App() {
       document.documentElement.classList.add('dark');
     }
   }, []);
+
+  // Handle authentication state
+  useEffect(() => {
+    if (isAuthenticated && currentScreen === 'onboarding') {
+      setCurrentScreen('home');
+    } else if (!isAuthenticated && !authLoading && currentScreen !== 'onboarding') {
+      setCurrentScreen('onboarding');
+    }
+  }, [isAuthenticated, authLoading, currentScreen]);
 
   const toggleDarkMode = () => {
     setIsDarkMode(!isDarkMode);
@@ -78,17 +101,8 @@ export default function App() {
   };
 
   const handleBookingSuccess = (bookingId: string) => {
-    // Add new booking to the list
-    const newBooking: Booking = {
-      id: bookingId,
-      title: 'Latte Art Workshop',
-      business: 'Campus Café',
-      date: 'Today, Sept 9',
-      time: selectedTime,
-      status: 'upcoming',
-      qrCode: bookingId,
-    };
-    setBookings([newBooking, ...bookings]);
+    // Refetch bookings to get the latest data
+    refetchBookings();
     setShowBookingFlow(false);
     setCurrentScreen('bookings');
     setActiveTab('bookings');
@@ -233,18 +247,30 @@ export default function App() {
   };
 
   const ProfileScreen = () => {
+    const { user, logout } = useAuth();
+    
+    const handleLogout = () => {
+      logout();
+      setCurrentScreen('onboarding');
+      setActiveTab('home');
+    };
+
     return (
       <div className="pb-24 pt-6">
         <div className="px-6 mb-8">
           <div className="flex items-center gap-4 mb-6">
             <Avatar className="w-16 h-16">
               <div className="w-full h-full bg-gradient-to-br from-accent to-accent-end flex items-center justify-center text-white font-bold text-xl">
-                SC
+                {user?.firstName?.[0] || user?.email?.[0]?.toUpperCase() || 'U'}
               </div>
             </Avatar>
             <div className="flex-1">
-              <h2 className="text-xl font-bold">Sarah Chen</h2>
-              <p className="text-muted-foreground">Class of 2026</p>
+              <h2 className="text-xl font-bold">
+                {user?.firstName && user?.lastName 
+                  ? `${user.firstName} ${user.lastName}` 
+                  : user?.email || 'User'}
+              </h2>
+              <p className="text-muted-foreground">{user?.role || 'Student'}</p>
               <Badge variant="secondary" className="mt-1">
                 {campus.split(' - ')[0] || 'University Student'}
               </Badge>
@@ -301,7 +327,11 @@ export default function App() {
 
           {/* Sign Out */}
           <div className="pt-4">
-            <Button variant="outline" className="w-full squircle text-destructive border-destructive/20">
+            <Button 
+              variant="outline" 
+              onClick={handleLogout}
+              className="w-full squircle text-destructive border-destructive/20"
+            >
               Sign Out
             </Button>
           </div>
@@ -335,6 +365,18 @@ export default function App() {
     }
   };
 
+  // Show loading screen during auth initialization
+  if (authLoading) {
+    return (
+      <div className="mobile-container bg-bg text-text min-h-screen flex items-center justify-center">
+        <div className="text-center">
+          <div className="w-12 h-12 border-4 border-accent border-t-transparent rounded-full animate-spin mx-auto mb-4" />
+          <p className="text-muted-foreground">Loading...</p>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="mobile-container bg-bg text-text min-h-screen relative">
       {renderScreen()}
@@ -352,5 +394,14 @@ export default function App() {
         />
       )}
     </div>
+  );
+}
+
+// Main App component with AuthProvider
+export default function App() {
+  return (
+    <AuthProvider>
+      <AppContent />
+    </AuthProvider>
   );
 }

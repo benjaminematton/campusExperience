@@ -5,6 +5,9 @@ import { Input } from './ui/input';
 import { Badge } from './ui/badge';
 import { Separator } from './ui/separator';
 import { motion } from 'motion/react';
+import { useCreateBooking, useCreatePaymentIntent, generateIdempotencyKey } from '../hooks/useBookings';
+import { useExperience } from '../hooks/useExperiences';
+import { useAuth } from '../contexts/AuthContext';
 
 interface BookingFlowProps {
   experienceId: string;
@@ -14,19 +17,41 @@ interface BookingFlowProps {
 }
 
 export function BookingFlow({ experienceId, selectedTime, onClose, onSuccess }: BookingFlowProps) {
+  const { user } = useAuth();
   const [step, setStep] = useState(1);
   const [quantity, setQuantity] = useState(1);
   const [promoCode, setPromoCode] = useState('');
   const [isPromoApplied, setIsPromoApplied] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
+  const [bookingId, setBookingId] = useState<string>('');
 
-  const experience = {
-    title: 'Latte Art Workshop',
-    business: 'Campus Café',
-    date: 'Today, Sept 9',
+  // Fetch experience details
+  const { data: experienceResponse, loading: experienceLoading } = useExperience(experienceId);
+  
+  // API mutations
+  const createBooking = useCreateBooking();
+  const createPaymentIntent = useCreatePaymentIntent();
+
+  const experience = experienceResponse?.data ? {
+    title: experienceResponse.data.title,
+    business: experienceResponse.data.businessName,
+    date: new Date(experienceResponse.data.startAt).toLocaleDateString('en-US', {
+      weekday: 'long',
+      month: 'short',
+      day: 'numeric'
+    }),
     time: selectedTime,
-    price: 12,
-    originalPrice: 18,
+    price: experienceResponse.data.hasStudentDiscount 
+      ? experienceResponse.data.priceAmount * (1 - experienceResponse.data.studentDiscountPercentage / 100)
+      : experienceResponse.data.priceAmount,
+    originalPrice: experienceResponse.data.priceAmount,
+  } : {
+    title: 'Loading...',
+    business: 'Loading...',
+    date: 'Loading...',
+    time: selectedTime,
+    price: 0,
+    originalPrice: 0,
   };
 
   const subtotal = experience.price * quantity;
@@ -40,17 +65,70 @@ export function BookingFlow({ experienceId, selectedTime, onClose, onSuccess }: 
     }
   };
 
+  const handleCreateBooking = async () => {
+    if (!user?.id) {
+      console.error('User not authenticated');
+      return;
+    }
+
+    try {
+      setIsProcessing(true);
+      
+      // Step 1: Create booking
+      const idempotencyKey = generateIdempotencyKey();
+      const bookingResult = await createBooking.mutate({
+        experienceId,
+        quantity,
+        idempotencyKey,
+      });
+
+      if (bookingResult.success && bookingResult.data) {
+        setBookingId(bookingResult.data);
+        setStep(3); // Move to confirmation step
+      } else {
+        throw new Error(bookingResult.error || 'Failed to create booking');
+      }
+    } catch (error) {
+      console.error('Booking creation failed:', error);
+      // Handle error - could show error message
+    } finally {
+      setIsProcessing(false);
+    }
+  };
+
   const handlePayment = async () => {
-    setIsProcessing(true);
-    // Simulate payment processing
-    await new Promise(resolve => setTimeout(resolve, 2000));
-    setStep(4);
-    setIsProcessing(false);
-    
-    // Trigger success after animation
-    setTimeout(() => {
-      onSuccess('booking-123');
-    }, 1500);
+    if (!bookingId) {
+      console.error('No booking ID available');
+      return;
+    }
+
+    try {
+      setIsProcessing(true);
+      
+      // Create payment intent
+      const paymentResult = await createPaymentIntent.mutate({
+        bookingId,
+      });
+
+      if (paymentResult.success && paymentResult.data) {
+        // In a real app, you would integrate with Stripe here
+        // For now, simulate successful payment
+        await new Promise(resolve => setTimeout(resolve, 2000));
+        setStep(4);
+        
+        // Trigger success after animation
+        setTimeout(() => {
+          onSuccess(bookingId);
+        }, 1500);
+      } else {
+        throw new Error(paymentResult.error || 'Failed to create payment intent');
+      }
+    } catch (error) {
+      console.error('Payment processing failed:', error);
+      // Handle payment error
+    } finally {
+      setIsProcessing(false);
+    }
   };
 
   const ConfettiEffect = () => (
@@ -199,10 +277,18 @@ export function BookingFlow({ experienceId, selectedTime, onClose, onSuccess }: 
               </div>
 
               <Button
-                onClick={() => setStep(2)}
+                onClick={handleCreateBooking}
+                disabled={isProcessing || experienceLoading}
                 className="w-full gradient-mesh text-white squircle"
               >
-                Continue to Payment
+                {isProcessing ? (
+                  <div className="flex items-center gap-2">
+                    <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                    Creating Booking...
+                  </div>
+                ) : (
+                  'Create Booking'
+                )}
               </Button>
             </div>
           )}
@@ -248,16 +334,17 @@ export function BookingFlow({ experienceId, selectedTime, onClose, onSuccess }: 
               <div className="flex gap-3">
                 <Button
                   variant="outline"
-                  onClick={() => setStep(1)}
+                  onClick={() => setStep(2)}
                   className="flex-1 squircle"
                 >
-                  Back
+                  Back to Payment
                 </Button>
                 <Button
-                  onClick={() => setStep(3)}
+                  onClick={handlePayment}
+                  disabled={isProcessing}
                   className="flex-1 gradient-mesh text-white squircle"
                 >
-                  Continue
+                  Continue to Payment
                 </Button>
               </div>
             </div>
